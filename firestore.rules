@@ -4,72 +4,39 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if false;
     }
-
-    function isValidId(id) { 
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
-    }
-    function incoming() { return request.resource.data; }
-    function existing() { return resource.data; }
+    
     function isSignedIn() { return request.auth != null; }
-    function _isAdmin() { 
-      return exists(/databases/$(database)/documents/admins/$(request.auth.uid)); 
-    }
+    function isAdmin() { return isSignedIn() && (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || request.auth.token.email == "shoaibmohammedpinara042@gmail.com"); }
     
-    function isValidProduct(data) {
-      return data.keys().hasAll(['name', 'price', 'category', 'image', 'description', 'createdAt']) && 
-             data.keys().hasOnly(['name', 'price', 'category', 'image', 'description', 'badge', 'isNew', 'createdAt', 'updatedAt']) &&
-             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
-             data.price is number && data.price >= 0 &&
-             data.category is string && data.category.size() > 0 && data.category.size() <= 100 &&
-             data.image is string && data.image.size() <= 2000 &&
-             data.description is string && data.description.size() <= 6000 &&
-             (!('badge' in data.keys()) || (data.badge is string && data.badge.size() <= 50)) &&
-             (!('isNew' in data.keys()) || data.isNew is bool) &&
-             data.createdAt is timestamp &&
-             (!('updatedAt' in data.keys()) || data.updatedAt is timestamp) &&
-             data.keys().size() >= 5 && data.keys().size() <= 9;
-    }
-    
-    function isValidAdmin(data) {
-       return data.keys().hasAll(['email', 'createdAt']) &&
-              data.email is string && data.email.size() > 0 && data.email.size() <= 256 &&
-              data.createdAt is timestamp &&
-              data.keys().size() == 2;
-    }
-
-    function isValidTicket(data) {
-       return data.keys().hasAll(['email', 'type', 'description', 'status', 'createdAt']) &&
-              data.email is string && data.email.size() > 0 && data.email.size() <= 256 &&
-              data.type is string && data.type.size() > 0 && data.type.size() <= 100 &&
-              data.description is string && data.description.size() > 0 && data.description.size() <= 6000 &&
-              data.status is string && data.status in ['Pending', 'In Review', 'Resolved'] &&
-              (!('item' in data.keys()) || (data.item is string && data.item.size() <= 256)) &&
-              (!('image' in data.keys()) || (data.image is string && data.image.size() <= 2000)) &&
-              data.createdAt is timestamp &&
-              (!('updatedAt' in data.keys()) || data.updatedAt is timestamp) &&
-              data.keys().size() >= 5 && data.keys().size() <= 8;
-    }
-
-    match /admins/{adminId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && (_isAdmin() || request.auth.token.email.lower() == 'shoaibmohammedpinara042@gmail.com') && isValidId(adminId) && adminId == request.auth.uid && isValidAdmin(incoming()) && incoming().createdAt == request.time;
-        allow update: if isSignedIn() && _isAdmin() && isValidId(adminId) && isValidAdmin(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['email']) && incoming().createdAt == existing().createdAt;
-        allow delete: if false;
-    }
-
     match /products/{productId} {
-      allow get: if isValidId(productId);
-      allow list: if true; 
-      allow create: if isSignedIn() && _isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().keys().hasAll(['createdAt']) && incoming().createdAt == request.time;
-      allow update: if isSignedIn() && _isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().keys().hasAll(['createdAt', 'updatedAt']) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'category', 'image', 'description', 'badge', 'isNew', 'updatedAt']);
-      allow delete: if isSignedIn() && _isAdmin() && isValidId(productId);
+      allow read: if true;
+      allow write: if isAdmin();
+      
+      match /reviews/{reviewId} {
+        allow read: if true;
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin());
+      }
     }
     
-    match /tickets/{ticketId} {
-      allow read: if isSignedIn() && _isAdmin();
-      allow create: if isValidId(ticketId) && isValidTicket(incoming()) && incoming().createdAt == request.time;
-      allow update: if isSignedIn() && _isAdmin() && isValidId(ticketId) && isValidTicket(incoming()) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && incoming().createdAt == existing().createdAt;
-      allow delete: if isSignedIn() && _isAdmin();
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow write: if isAdmin();
+    }
+    
+    match /orders/{orderId} {
+      allow create: if true;
+      allow read, update, delete: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.userId);
+    }
+    
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /settings/general {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

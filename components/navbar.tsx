@@ -1,119 +1,78 @@
 'use client';
-
-import { usePathname } from 'next/navigation';
-import Link from 'next/link';
-import { ShoppingBag, Menu, X, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { useCart } from './cart-context';
+import Link from 'next/link';
+import { ShoppingCart, Menu, X, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { auth } from '../lib/firebase';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { usePathname } from 'next/navigation';
+import { useCart } from './cart-context';
 
-export function Navbar() {
+export default function Navbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
   const pathname = usePathname();
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { cartCount, setIsCartOpen } = useCart();
+  const { setIsCartOpen, cartCount } = useCart();
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-  
-  // Close mobile menu on path change
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMobileMenuOpen(false);
-  }, [pathname]);
 
-  const navLinks = [
-    { name: 'Home', href: '/' },
-    { name: 'Shop', href: '/shop' },
-    { name: 'About', href: '/about' },
-    { name: 'Contact', href: '/contact' },
-  ];
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, setUser);
+    return () => unsubscribe();
+  }, []);
+
+  if (pathname?.startsWith('/admin')) return null;
 
   return (
-    <>
-      <nav
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          isScrolled ? 'bg-brand-black/90 backdrop-blur-md border-b border-brand-dark py-4' : 'bg-transparent py-6'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-bold font-sans tracking-tighter text-white z-50">
-            ELITE<span className="text-brand-neon">.</span>
-          </Link>
-
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                className={`text-sm font-medium tracking-wide uppercase transition-colors hover:text-brand-neon ${
-                  pathname === link.href ? 'text-brand-neon' : 'text-gray-400'
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
-          </div>
-
-          <div className="flex items-center space-x-6 z-50">
-            <button className="text-white hover:text-brand-neon transition-colors hidden md:block">
-              <User className="h-5 w-5" strokeWidth={2} />
-            </button>
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="text-white hover:text-brand-neon transition-colors relative"
-            >
-              <ShoppingBag className="h-5 w-5" strokeWidth={2} />
-              {cartCount > 0 && (
-                <span className="absolute -top-2 -right-2 bg-brand-neon text-brand-black text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-            <button
-              className="md:hidden text-white hover:text-brand-neon transition-colors"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
+    <nav className={`fixed w-full z-50 transition-all ${scrolled ? 'bg-white shadow-md py-4' : 'bg-transparent py-6'}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+        <Link href="/" className="text-2xl font-bold tracking-tighter">STORE</Link>
+        
+        <div className="hidden md:flex space-x-6">
+          <Link href="/shop" className="text-gray-800 hover:text-black">Shop</Link>
+          <Link href="/about" className="text-gray-800 hover:text-black">About</Link>
+          <Link href="/contact" className="text-gray-800 hover:text-black">Contact Us</Link>
+          <Link href="/faq" className="text-gray-800 hover:text-black">FAQ</Link>
         </div>
-      </nav>
 
-      {/* Mobile Nav Overlay */}
+        <div className="flex items-center space-x-4">
+          <Link href="/profile"><User className="w-6 h-6 hover:text-gray-500" /></Link>
+          <button className="relative" onClick={() => setIsCartOpen(true)}>
+            <ShoppingCart className="w-6 h-6 hover:text-gray-500" />
+            {cartCount > 0 && (
+              <span className="absolute -top-2 -right-2 bg-black text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full font-mono">
+                {cartCount}
+              </span>
+            )}
+          </button>
+          <button className="md:hidden" onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
+      </div>
+
       <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
+        {isOpen && (
+          <motion.div 
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed inset-0 z-30 bg-brand-black pt-24 px-6 flex flex-col"
+            exit={{ opacity: 0, y: -10 }}
+            className="md:hidden absolute top-full left-0 w-full bg-white shadow-lg py-4 px-4 flex flex-col space-y-4"
           >
-            <div className="flex flex-col space-y-6 text-2xl font-bold tracking-tight">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={`${
-                    pathname === link.href ? 'text-brand-neon' : 'text-white'
-                  }`}
-                >
-                  {link.name}
-                </Link>
-              ))}
-              <div className="pt-8 border-t border-brand-dark flex items-center space-x-4 text-gray-400 text-lg">
-                <User className="h-6 w-6" /> <span>Account</span>
-              </div>
-            </div>
+            <Link href="/" onClick={() => setIsOpen(false)}>Home</Link>
+            <Link href="/shop" onClick={() => setIsOpen(false)}>Shop</Link>
+            <Link href="/about" onClick={() => setIsOpen(false)}>About</Link>
+            <Link href="/contact" onClick={() => setIsOpen(false)}>Contact Us</Link>
+            <Link href="/faq" onClick={() => setIsOpen(false)}>FAQ</Link>
+            <Link href="/profile" onClick={() => setIsOpen(false)}>Profile</Link>
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </nav>
   );
 }

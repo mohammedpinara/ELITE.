@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { useAuth } from '@/lib/hooks';
+import { useAuth, useSettings } from '@/lib/hooks';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
 export default function ContactPage() {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -52,11 +53,11 @@ export default function ContactPage() {
 
   if (isSuccess) {
     return (
-      <div className="pt-32 pb-24 px-6 min-h-screen flex flex-col items-center justify-center font-sans text-center bg-brand-black">
-         <CheckCircle2 className="h-16 w-16 text-brand-neon mb-6" />
-         <h1 className="text-5xl font-black uppercase tracking-tighter mb-4 text-white">Transmission Sent.</h1>
-         <p className="text-gray-400 mb-8 max-w-md mx-auto font-mono text-sm leading-relaxed">Your message has been securely transmitted. Our team will review and contact you shortly.</p>
-         <button onClick={() => { setIsSuccess(false); setFormData({ name: '', email: '', type: 'Order Inquiry', item: '', image: '', description: '' }); }} className="px-10 py-5 bg-white text-brand-black font-black uppercase tracking-widest text-sm hover:bg-brand-neon transition-colors">
+      <div className="pt-32 pb-24 px-6 min-h-screen flex flex-col items-center justify-center font-sans text-center bg-white">
+         <CheckCircle2 className="h-16 w-16 text-black mb-6" />
+         <h1 className="text-5xl font-black uppercase tracking-tighter mb-4 text-black">Transmission Sent.</h1>
+         <p className="text-gray-600 mb-8 max-w-md mx-auto font-mono text-sm leading-relaxed">Your message has been securely transmitted. Our team will review and contact you shortly.</p>
+         <button onClick={() => { setIsSuccess(false); setFormData({ name: '', email: '', type: 'Order Inquiry', item: '', image: '', description: '' }); }} className="px-10 py-5 bg-black text-white font-black uppercase tracking-widest text-sm hover:bg-gray-800 transition-colors">
             Send Another
          </button>
       </div>
@@ -67,7 +68,7 @@ export default function ContactPage() {
     <div className="pt-32 pb-24 min-h-screen max-w-7xl mx-auto px-6 lg:px-8">
       <div className="max-w-3xl">
         <h1 className="text-5xl md:text-7xl font-black font-sans uppercase tracking-tighter mb-6">Hit Our Line.</h1>
-        <p className="text-gray-400 text-xl font-light mb-16">
+        <p className="text-gray-600 text-xl font-light mb-16">
             Got an issue with an order? Want to link up for a collaboration? Drop us a message below.
         </p>
 
@@ -80,7 +81,7 @@ export default function ContactPage() {
                         type="text" 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
-                        className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none placeholder-gray-700 font-mono"
+                        className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none placeholder-gray-700 font-mono"
                         placeholder="Zinedine Zidane"
                      />
                  </div>
@@ -92,14 +93,14 @@ export default function ContactPage() {
                           type="email" 
                           value={formData.email}
                           onChange={e => setFormData({...formData, email: e.target.value})}
-                          className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none placeholder-gray-700 font-mono"
+                          className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none placeholder-gray-700 font-mono"
                           placeholder="zz@madrid.com"
                        />
                    </div>
                  ) : (
                    <div>
                        <label className="block text-xs font-bold uppercase tracking-widest text-gray-500 mb-3">Account Email</label>
-                       <div className="w-full bg-transparent border-b border-brand-dark pb-4 text-gray-400 font-mono">{user.email}</div>
+                       <div className="w-full bg-transparent border-b border-gray-200 pb-4 text-gray-600 font-mono">{user.email}</div>
                    </div>
                  )}
             </div>
@@ -111,13 +112,13 @@ export default function ContactPage() {
                         required
                         value={formData.type}
                         onChange={e => setFormData({...formData, type: e.target.value})}
-                        className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none appearance-none cursor-pointer font-sans font-bold uppercase tracking-wider"
+                        className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none appearance-none cursor-pointer font-sans font-bold uppercase tracking-wider"
                     >
-                        <option className="bg-brand-black text-white">Order Inquiry</option>
-                        <option className="bg-brand-black text-white">Defective Product</option>
-                        <option className="bg-brand-black text-white">Returns & Exchanges</option>
-                        <option className="bg-brand-black text-white">Partnerships</option>
-                        <option className="bg-brand-black text-white">Other</option>
+                        <option className="bg-white text-black">Order Inquiry</option>
+                        <option className="bg-white text-black">Defective Product</option>
+                        <option className="bg-white text-black">Returns & Exchanges</option>
+                        <option className="bg-white text-black">Partnerships</option>
+                        <option className="bg-white text-black">Other</option>
                     </select>
                 </div>
                 <div>
@@ -126,7 +127,7 @@ export default function ContactPage() {
                         type="text" 
                         value={formData.item}
                         onChange={e => setFormData({...formData, item: e.target.value})}
-                        className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none placeholder-gray-700 font-mono"
+                        className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none placeholder-gray-700 font-mono"
                         placeholder="e.g. Strike Pro Jersey"
                     />
                 </div>
@@ -138,7 +139,7 @@ export default function ContactPage() {
                     type="url" 
                     value={formData.image}
                     onChange={e => setFormData({...formData, image: e.target.value})}
-                    className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none placeholder-gray-700 font-mono"
+                    className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none placeholder-gray-700 font-mono"
                     placeholder="https://..."
                 />
             </div>
@@ -150,30 +151,29 @@ export default function ContactPage() {
                     rows={4}
                     value={formData.description}
                     onChange={e => setFormData({...formData, description: e.target.value})}
-                    className="w-full bg-transparent border-b border-brand-dark pb-4 text-white focus:outline-none focus:border-brand-neon transition-colors rounded-none placeholder-gray-700 resize-none font-mono text-sm leading-relaxed"
+                    className="w-full bg-transparent border-b border-gray-200 pb-4 text-black focus:outline-none focus:border-black transition-colors rounded-none placeholder-gray-700 resize-none font-mono text-sm leading-relaxed"
                     placeholder="Tell us what's up..."
                 />
             </div>
 
-            <button disabled={isSubmitting} type="submit" className="px-12 py-5 bg-white text-brand-black font-black uppercase tracking-widest text-sm hover:bg-brand-neon transition-colors flex items-center justify-center disabled:opacity-50">
+            <button disabled={isSubmitting} type="submit" className="px-12 py-5 bg-black text-white font-black uppercase tracking-widest text-sm hover:bg-gray-800 transition-colors flex items-center justify-center disabled:opacity-50">
                 {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Send Transmission'}
             </button>
         </form>
       </div>
       
-      <div className="mt-24 pt-12 border-t border-brand-dark grid grid-cols-1 sm:grid-cols-3 gap-8">
+      <div className="mt-24 pt-12 border-t border-gray-200 grid grid-cols-1 sm:grid-cols-3 gap-8">
          <div>
-            <h4 className="text-white font-bold mb-2 uppercase tracking-wider text-sm">Headquarters</h4>
-            <p className="text-gray-500 text-sm leading-relaxed">
-                101 Elite Ave, Suite 404<br/>
-                London, UK E1 6AN
+            <h4 className="text-black font-bold mb-2 uppercase tracking-wider text-sm">Headquarters</h4>
+            <p className="text-gray-500 text-sm leading-relaxed whitespace-pre-wrap">
+                {settings?.storeLocation || '101 Elite Ave, Suite 404\nLondon, UK E1 6AN'}
             </p>
          </div>
          <div>
-            <h4 className="text-white font-bold mb-2 uppercase tracking-wider text-sm">Direct Support</h4>
+            <h4 className="text-black font-bold mb-2 uppercase tracking-wider text-sm">Direct Support</h4>
             <p className="text-gray-500 text-sm leading-relaxed font-mono">
-                support@elite-football.com<br/>
-                +44 20 7946 0958
+                {settings?.storeEmail || 'support@elite-football.com'}<br/>
+                {settings?.storePhone || '+44 20 7946 0958'}
             </p>
          </div>
       </div>

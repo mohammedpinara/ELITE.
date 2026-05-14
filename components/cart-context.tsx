@@ -11,6 +11,7 @@ export interface Product {
   description: string;
   badge?: string;
   isNew?: boolean;
+  deliveryEstimate?: string;
 }
 
 interface CartItem extends Product {
@@ -22,6 +23,7 @@ interface CartContextType {
   addToCart: (product: Product) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  clearCart: () => void;
   cartTotal: number;
   cartCount: number;
   isCartOpen: boolean;
@@ -63,6 +65,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const clearCart = () => setItems([]);
+
   const cartTotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
   const cartCount = items.reduce((count, item) => count + item.quantity, 0);
 
@@ -73,6 +77,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addToCart,
         removeFromCart,
         updateQuantity,
+        clearCart,
         cartTotal,
         cartCount,
         isCartOpen,
